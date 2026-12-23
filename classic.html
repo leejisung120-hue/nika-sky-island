@@ -1,0 +1,80 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>니카 · 하늘섬 대작전</title>
+<style>
+*{box-sizing:border-box;touch-action:manipulation;user-select:none}body{margin:0;background:#101932;color:#fff;font: bold 16px system-ui;display:grid;place-items:center;min-height:100dvh}main{width:min(96vw,1000px)}header,footer,section{display:flex;align-items:center;justify-content:space-between;gap:8px}h1{font-size:clamp(18px,4vw,32px);margin:12px 0}b{color:#ffda63}canvas{width:100%;border-radius:20px;border:3px solid #fff;display:block;box-shadow:0 12px 40px #0005}button{color:white;background:#293958;border:1px solid #52618a;border-radius:14px;font:inherit;padding:10px;cursor:pointer;touch-action:none}footer{margin-top:14px}footer button{min-width:min(18vw,112px);height:56px}button:active{transform:translateY(3px)}#hit{background:#ffca47;color:#241d39}p{text-align:center;color:#c4d3ee;font-size:14px}
+</style><main><header><h1><b>GEAR 5</b>　니카의 하늘섬 대작전</h1><button onclick="reset()">↻ 다시</button></header>
+<canvas width="1000" height="540"></canvas>
+<footer><section><button id="left">◀</button><button id="right">▶</button></section><section><button id="jump">점프 ↑</button><button id="hit">펀치 J</button></section></footer>
+<p>← → 이동　·　↑ 또는 스페이스 두 번으로 2단 점프　·　J 고무 펀치<br>먹구름을 피해 태양 10개를 모으세요!</p></main>
+<script>
+const c=document.querySelector('canvas').getContext('2d'),ink='#251e38',skin='#ffc28a',w='#fffaff',gold='#ffcb35',purple='#7740b8',keys={}
+function oval(x,y,a,b,f,s=0){c.beginPath();c.ellipse(x,y,a,b,0,0,7);paint(f,s)}
+function paint(f,s){c.fillStyle=f;c.fill();if(s){c.strokeStyle=ink;c.lineWidth=s;c.stroke()}}
+function path(d,f,s=3){let p=new Path2D(d);c.fillStyle=f;c.fill(p);c.strokeStyle=ink;c.lineWidth=s;c.stroke(p)}
+function line(x,y,u,v,f,n){c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle=f;c.lineWidth=n;c.stroke()}
+function limb(x,y,u,v,f,n){line(x,y,u,v,ink,n+5);line(x,y,u,v,f,n)}
+function label(t,x,y,n,f=w){c.font='900 '+n+'px system-ui';c.fillStyle=f;c.fillText(t,x,y)}
+let x,y,vy,dir,jumps,attack,hp,score,inv,foes,t,end,star
+const points=[[300,378],[500,208],[790,330],[900,160],[610,385],[330,160],[100,300],[460,360],[710,175],[915,370]]
+function reset(){x=90;y=440;vy=jumps=attack=inv=score=t=0;dir=1;hp=3;end='';foes=[850,550].map((a,i)=>({x:a,v:i?1.65:-2,y:i?280:399,wait:0}));star=points[0]}
+reset()
+function press(k){keys[k]=true;if(end)return;if(k=='jump'&&jumps<2){vy=-15;jumps++}if(k=='hit'&&!attack)attack=24}
+const map={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',ArrowUp:'jump',KeyW:'jump',KeyJ:'hit'}
+onkeydown=e=>{let k=map[e.code];if(k){e.preventDefault();if(!e.repeat)press(k)}if(e.code=='KeyR')reset()}
+onkeyup=e=>keys[map[e.code]]=false
+onblur=()=>Object.keys(keys).forEach(k=>keys[k]=false)
+for(let k of ['left','right','jump','hit']){let b=document.getElementById(k);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);press(k)};b.onlostpointercapture=()=>keys[k]=false;b.oncontextmenu=e=>e.preventDefault()}
+function reach(){return 38+165*Math.sin(attack*Math.PI/24)}
+function step(){
+if(end)return;t++;let dx=(keys.right?1:0)-(keys.left?1:0)
+if(dx)dir=dx;x=Math.max(35,Math.min(965,x+dx*5.4));y+=vy+=.62
+if(y>=440){y=440;vy=jumps=0}
+if(inv)inv--;if(attack)attack--
+if(Math.hypot(x-star[0],y-54-star[1])<54){if(++score==10){end='하늘섬 해방 성공!';return}star=points[score]}
+for(let a of foes){
+if(a.wait){a.wait--;continue}
+a.x+=a.v;if(a.x<36||a.x>964)a.v*=-1
+let d=(a.x-x)*dir,h=Math.abs(a.y-y+52)
+if(attack&&d>=-25&&d<reach()+42&&h<55){a.wait=150;a.x=x<500?950:50;a.v=x<500?-2:2}
+else if(!inv&&Math.abs(d)<48&&h<57){inv=110;if(!--hp)end='한 번 더 도전!'}
+}}
+function hero(){
+c.save();c.translate(x,y);c.scale(dir,1);if(inv&&inv%10<5)c.globalAlpha=.46
+let r=jumps?14:Math.sin(t*.26)*(keys.left||keys.right?12:1)
+path('M0 -42 Q-34 -52 -64 -27 Q-47 -33 -51 -16 Q-31 -39 0 -29Z',purple)
+for(let i of [-1,1]){
+let a=i*(16+r),b=-7-(jumps?10+i*7:Math.max(0,i*r))
+limb(i*7,-34,a,b,skin,10);limb(a-4,b,a+10,b,'#925234',7);limb(i*6,-35,a*.7,b-11,w,20)}
+path('M-20 -65 Q0 -78 20 -65 L24 -34 L-23 -34Z',w)
+path('M-10 -67 L10 -67 L6 -42 L-6 -42Z',skin,2)
+limb(-20,-38,18,-38,purple,9)
+limb(-16,-60,-35,-47,w,15);oval(-36,-45,10,10,skin,3)
+path('M-22 -53 C-65 -59 -53 -101 -33 -84 C-54 -78 -28 -69 -24 -74 Q0 -87 30 -71 Q55 -72 41 -86 C69 -79 51 -53 23 -54',w)
+oval(0,-82,24,23,skin,3)
+path('M-23 -76 Q-47 -94 -28 -102 Q-34 -113 -16 -112 Q-11 -128 2 -132 Q-5 -119 13 -119 Q32 -118 26 -105 Q45 -103 24 -78 L18 -96 Q10 -87 1 -100 Q-5 -89 -16 -94Z',w)
+for(let i of [-1,1]){oval(i*10,-83,5,6,w,1.5);oval(i*10+1,-83,2,3,'#c12c51');line(i*6,-91,i*15,-93,w,4)}
+path('M-15 -76 Q0 -71 16 -77 Q3 -53 -15 -76Z',w,2)
+let u=reach();limb(17,-57,u,-54,skin,13);limb(16,-57,29,-56,w,20);oval(u,-54,attack?20:11,attack?18:11,skin,3)
+for(let i=-1;i<2;i++)line(u+i*5,-62,u+i*5,-57,'#af6143',1.6)
+c.restore()}
+function cloud(a,b,z,f){for(let i=-2;i<=2;i++)oval(a+i*30*z,b+Math.abs(i)*8*z,(37-Math.abs(i)*4)*z,(38-Math.abs(i)*9)*z,f)}
+let sky=c.createLinearGradient(0,0,0,440);sky.addColorStop(0,'#2697e1');sky.addColorStop(.75,'#96edf5');sky.addColorStop(1,'#fff0c9')
+function draw(){
+c.lineCap=c.lineJoin='round';c.fillStyle=sky;c.fillRect(0,0,1000,540)
+oval(770,137,96,96,'#fffbb347');oval(770,137,74,74,'#fff8ce')
+for(let i=0;i<9;i++)cloud((i*293+1600-t*.28)%1300-150,105+i%4*75,.55+i%3*.25,'#ffffff99')
+for(let i=0;i<7;i++){let a=i*180;oval(a,465,99,80+i%3*36,'#4ebbc7');cloud(a,398-i%3*36,.86,'#b6f5ea')}
+c.fillStyle='#99d9fe';c.fillRect(0,440,1000,100)
+for(let i=0;i<12;i++){cloud(i*96,492+8*Math.sin(i),1.2,'#d8f5ff');cloud(i*96,475,1,w)}
+line(0,447,1000,447,w,15)
+oval(x,446,33,6,'#667dab55')
+if(score<10){c.save();c.translate(star[0],star[1]+4*Math.sin(t*.08));oval(0,0,35,35,'#fff7a06b');c.rotate(t*.02);for(let i=0;i<10;i++){c.rotate(Math.PI/5);line(0,20,0,26,'#fff9ac',6)}oval(0,0,17,17,gold,3);oval(-5,-5,6,5,'#fffaa0');c.restore()}
+for(let a of foes)if(!a.wait){let u=a.x,v=a.y; c.save();c.translate(u,v);path('M-3 10 L-14 32 L1 27 L-3 43 L19 15Z',gold);cloud(0,0,.43,ink);cloud(0,-3,.38,'#534d83');for(let i of [-1,1])line(i*6,4,i*17,-2,'#ff7763',5);c.restore()}
+hero()
+line(41,41,148,41,ink,45);label('♥'.repeat(hp)+'♡'.repeat(3-hp),40,51,29,'#ff7976')
+line(854,41,956,41,ink,45);label('☀  '+score+' / 10',847,50,23,gold)
+if(end){c.fillStyle='#12162cbf';c.fillRect(0,0,1000,540);c.textAlign='center';label(end,500,260,52,gold);label('화면을 누르거나 R 키로 다시 시작',500,312,23);c.textAlign='left'}}
+c.canvas.onclick=()=>{if(end)reset()}
+let last=performance.now(),acc=0
+function frame(now){acc+=Math.min(100,now-last);last=now;while(acc>=1000/60){step();acc-=1000/60}draw();requestAnimationFrame(frame)}requestAnimationFrame(frame)
+</script></html>
